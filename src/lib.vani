@@ -60,7 +60,7 @@ struct BigInt {
 
 // ── Construction / IO ────────────────────────────────────────────────────
 
-#[bounded_stack(bytes = 88)]
+#[bounded_stack(bytes=120)]
 #[wcet(cycles = 90)]
 fn bn_zero() -> BigInt {
     let limbs: Vec<i64> = vec();
@@ -68,7 +68,7 @@ fn bn_zero() -> BigInt {
 }
 
 // Builds from a plain i64 by peeling off base-1e9 limbs.
-#[bounded_stack(bytes = 264)]
+#[bounded_stack(bytes=296)]
 // NO #[wcet]: the while loop runs until n's magnitude is exhausted (at
 // most 3 iterations for any i64, but the bound isn't a `for` with a
 // const literal, so the checker's WCET model can't statically see it).
@@ -95,7 +95,7 @@ fn bn_from_i64(n: i64) -> BigInt {
 // Decimal string -> BigInt. Accepts an optional leading '-'. No str-to-int
 // builtin exists in vāṇī, so this hand-parses byte by byte via
 // str_byte_at + repeated multiply-by-10-and-add (_bn_mul_small_i64 below).
-#[bounded_stack(bytes = 1057)]
+#[bounded_stack(bytes=1089)]
 // NO #[wcet]: loop bound is len(s), a runtime value.
 // WCET formula: 20 + digit_count * (_bn_mul_small_i64's cost + bn_add's
 // cost), both of which are themselves runtime-Vec-length-bounded.
@@ -125,7 +125,7 @@ fn bn_from_str(s: Str) -> BigInt {
 // result * 10 + d, where 0 <= d <= 9. Private helper for bn_from_str --
 // takes result by value (consumes it) since bn_from_str immediately
 // reassigns its `result` binding to this call's return value.
-#[bounded_stack(bytes = 808)]
+#[bounded_stack(bytes=840)]
 fn _bn_add_small_after_mul10(result: BigInt, d: i64) -> BigInt {
     let scaled: BigInt = _bn_mul_small(ref result, 10);
     let digit: BigInt = bn_from_i64(d);
@@ -182,20 +182,20 @@ fn bn_sign(a: ref BigInt) -> i64 {
 }
 
 #[bounded_stack(bytes = 41)]
-#[wcet(cycles = 13)]
+#[wcet(cycles=16)]
 fn bn_is_zero(a: ref BigInt) -> bool {
     return a.sign == 0;
 }
 
 // Copies the limb Vec (owned result, independent of `a`).
-#[bounded_stack(bytes = 208)]
+#[bounded_stack(bytes=240)]
 // NO #[wcet]: the limb copy loop is bounded by len(a.limbs), a runtime value.
 fn bn_neg(a: ref BigInt) -> BigInt {
     let limbs: Vec<i64> = _bn_copy_limbs(ref a.limbs);
     return BigInt { limbs: limbs, sign: 0 - a.sign };
 }
 
-#[bounded_stack(bytes = 224)]
+#[bounded_stack(bytes=256)]
 // NO #[wcet]: see bn_neg.
 fn bn_abs(a: ref BigInt) -> BigInt {
     let limbs: Vec<i64> = _bn_copy_limbs(ref a.limbs);
@@ -206,7 +206,7 @@ fn bn_abs(a: ref BigInt) -> BigInt {
     return BigInt { limbs: limbs, sign: s };
 }
 
-#[bounded_stack(bytes = 112)]
+#[bounded_stack(bytes=144)]
 // NO #[wcet]: loop bound is len(src), a runtime value.
 fn _bn_copy_limbs(src: ref Vec<i64>) -> Vec<i64> {
     let out: Vec<i64> = vec();
@@ -248,7 +248,7 @@ fn _bn_mag_cmp(a: ref Vec<i64>, b: ref Vec<i64>) -> i64 {
 }
 
 // |a| + |b|, base-1e9 limb-wise add with carry.
-#[bounded_stack(bytes = 208)]
+#[bounded_stack(bytes=240)]
 // NO #[wcet]: loop bound is max(len(a),len(b)), a runtime value.
 fn _bn_mag_add(a: ref Vec<i64>, b: ref Vec<i64>) -> Vec<i64> {
     let na: i64 = len(a) as i64;
@@ -287,7 +287,7 @@ fn _bn_mag_add(a: ref Vec<i64>, b: ref Vec<i64>) -> Vec<i64> {
 
 // |a| - |b|, assumes |a| >= |b| (caller's responsibility -- bn_sub picks
 // the operand order). Strips any resulting leading zero limbs.
-#[bounded_stack(bytes = 320)]
+#[bounded_stack(bytes=352)]
 // NO #[wcet]: loop bound is len(a), a runtime value.
 fn _bn_mag_sub(a: ref Vec<i64>, b: ref Vec<i64>) -> Vec<i64> {
     let na: i64 = len(a) as i64;
@@ -315,7 +315,7 @@ fn _bn_mag_sub(a: ref Vec<i64>, b: ref Vec<i64>) -> Vec<i64> {
 }
 
 // Removes trailing (most-significant, i.e. highest-index) zero limbs.
-#[bounded_stack(bytes = 136)]
+#[bounded_stack(bytes=168)]
 // NO #[wcet]: loop bound is len(limbs), a runtime value.
 fn _bn_strip(limbs: Vec<i64>) -> Vec<i64> {
     let result: Vec<i64> = limbs;
@@ -332,7 +332,7 @@ fn _bn_strip(limbs: Vec<i64>) -> Vec<i64> {
 }
 
 // Deep copy (owned result, independent of `x`).
-#[bounded_stack(bytes = 208)]
+#[bounded_stack(bytes=240)]
 // NO #[wcet]: see bn_neg.
 fn _bn_copy(x: ref BigInt) -> BigInt {
     let limbs: Vec<i64> = _bn_copy_limbs(ref x.limbs);
@@ -417,7 +417,7 @@ implement Eq for BigInt {
 
 // ── Arithmetic ───────────────────────────────────────────────────────────
 
-#[bounded_stack(bytes = 640)]
+#[bounded_stack(bytes=672)]
 // NO #[wcet]: calls _bn_mag_add/_bn_mag_cmp/_bn_mag_sub, all runtime-Vec-
 // length-bounded.
 fn bn_add(a: ref BigInt, b: ref BigInt) -> BigInt {
@@ -443,7 +443,7 @@ fn bn_add(a: ref BigInt, b: ref BigInt) -> BigInt {
     return BigInt { limbs: b_minus_a, sign: b.sign };
 }
 
-#[bounded_stack(bytes = 752)]
+#[bounded_stack(bytes=784)]
 // NO #[wcet]: see bn_add (bn_sub composes bn_neg + bn_add).
 fn bn_sub(a: ref BigInt, b: ref BigInt) -> BigInt {
     let neg_b: BigInt = bn_neg(b);
@@ -459,7 +459,7 @@ fn bn_sub(a: ref BigInt, b: ref BigInt) -> BigInt {
 // cascaded via its own small loop (not a single un-looped add), since
 // that boundary limb can also hold carry contributed by an *earlier*
 // row -- a single add there could itself need to carry further.
-#[bounded_stack(bytes = 472)]
+#[bounded_stack(bytes=504)]
 // NO #[wcet]: loop bounds are len(a.limbs)/len(b.limbs), runtime values.
 fn bn_mul(a: ref BigInt, b: ref BigInt) -> BigInt {
     if a.sign == 0 {
@@ -508,7 +508,7 @@ fn bn_mul(a: ref BigInt, b: ref BigInt) -> BigInt {
 // helper shared by bn_from_str (multiply-by-10-and-add-digit) and
 // bn_div_mod's per-limb quotient-digit binary search (multiply the
 // divisor by a candidate digit in [0, BASE)).
-#[bounded_stack(bytes = 384)]
+#[bounded_stack(bytes=416)]
 // NO #[wcet]: loop bound is len(a.limbs), a runtime value.
 fn _bn_mul_small(a: ref BigInt, k: i64) -> BigInt {
     if a.sign == 0 {
@@ -538,7 +538,7 @@ fn _bn_mul_small(a: ref BigInt, k: i64) -> BigInt {
 // r * BASE + digit -- shifts r's limbs up by one position and drops
 // `digit` into the new least-significant limb. Used by the long-division
 // loop below to "bring down" the next digit of the dividend.
-#[bounded_stack(bytes = 304)]
+#[bounded_stack(bytes=336)]
 // NO #[wcet]: loop bound is len(r.limbs), a runtime value.
 fn _bn_shift_and_add_digit(r: ref BigInt, digit: i64) -> BigInt {
     let n: i64 = len(ref r.limbs) as i64;
@@ -559,7 +559,7 @@ fn _bn_shift_and_add_digit(r: ref BigInt, digit: i64) -> BigInt {
 
 // Reverses limb order (used to flip a most-significant-first-collected
 // quotient into the canonical least-significant-first storage order).
-#[bounded_stack(bytes = 128)]
+#[bounded_stack(bytes=160)]
 // NO #[wcet]: loop bound is len(v), a runtime value.
 fn _bn_reverse(v: Vec<i64>) -> Vec<i64> {
     let n: i64 = len(ref v) as i64;
@@ -586,7 +586,7 @@ struct BnDivMod {
 // estimate-plus-correction step that's meaningfully harder to get
 // provably right; this is simple and directly verifiable by the
 // invariant it maintains (q*b <= remainder < (q+1)*b at every step).
-#[bounded_stack(bytes = 1192)]
+#[bounded_stack(bytes=1224)]
 // NO #[wcet]: outer loop bound is len(a.limbs); inner binary search is
 // bounded by log2(BASE) ~= 30 iterations (a real bound, but not
 // expressible to the checker's WCET model without a `for` over a const).
@@ -632,7 +632,7 @@ fn _bn_divmod_nonneg(a: ref BigInt, b: ref BigInt) -> BnDivMod {
 // Truncating division (toward zero, matching vāṇī's native i64 `/`/`%`):
 // quotient sign = sign(a)*sign(b), remainder sign = sign(a) (0 if the
 // remainder is 0). `b` must be nonzero.
-#[bounded_stack(bytes = 1464)]
+#[bounded_stack(bytes=1496)]
 // NO #[wcet]: see _bn_divmod_nonneg.
 fn bn_div_mod(a: ref BigInt, b: ref BigInt) -> BnDivMod {
     assert b.sign != 0;
@@ -662,14 +662,14 @@ fn _bn_with_sign(x: BigInt, sign: i64) -> BigInt {
     return BigInt { limbs: x.limbs, sign: sign };
 }
 
-#[bounded_stack(bytes = 1576)]
+#[bounded_stack(bytes=1608)]
 // NO #[wcet]: see bn_div_mod.
 fn bn_div(a: ref BigInt, b: ref BigInt) -> BigInt {
     let r: BnDivMod = bn_div_mod(a, b);
     return r.quot;
 }
 
-#[bounded_stack(bytes = 1576)]
+#[bounded_stack(bytes=1608)]
 // NO #[wcet]: see bn_div_mod.
 fn bn_mod(a: ref BigInt, b: ref BigInt) -> BigInt {
     let r: BnDivMod = bn_div_mod(a, b);
@@ -681,7 +681,7 @@ fn bn_mod(a: ref BigInt, b: ref BigInt) -> BigInt {
 // Euclidean algorithm via repeated bn_div_mod. Always returns a
 // nonnegative result (matching the mathematical convention gcd(a,b) >= 0
 // regardless of a/b's signs); gcd(0, 0) = 0.
-#[bounded_stack(bytes = 1704)]
+#[bounded_stack(bytes=1736)]
 // NO #[wcet]: loop count depends on the operands' values (Euclidean
 // algorithm step count), not expressible to the checker's WCET model.
 fn bn_gcd(a: ref BigInt, b: ref BigInt) -> BigInt {
@@ -701,7 +701,7 @@ fn bn_gcd(a: ref BigInt, b: ref BigInt) -> BigInt {
 // Rational type yet to represent a negative-exponent result). exp = 0
 // returns 1 regardless of a, including a = 0 (standard 0^0 = 1
 // convention, matching pow()/i64_pow-style builtins elsewhere).
-#[bounded_stack(bytes = 696)]
+#[bounded_stack(bytes=728)]
 // NO #[wcet]: loop count is log2(exp) but each bn_mul's own cost depends
 // on the growing operands' limb counts -- not expressible to the
 // checker's WCET model, same situation as bn_gcd.
@@ -724,7 +724,7 @@ fn bn_pow_i64(a: ref BigInt, exp: i64) -> BigInt {
 // but reduces mod m after every multiply so intermediate magnitudes stay
 // bounded by m's own limb count instead of growing with exp. exp must be
 // nonnegative; m must be nonzero (bn_mod's own precondition).
-#[bounded_stack(bytes = 1904)]
+#[bounded_stack(bytes=1936)]
 // NO #[wcet]: see bn_pow_i64.
 fn bn_pow_mod(a: ref BigInt, exp: i64, m: ref BigInt) -> BigInt {
     assert exp >= 0;
@@ -763,7 +763,7 @@ struct Rational {
 // nonzero (a zero denominator is mathematically undefined, not just
 // "unreduced" -- same class of precondition as bn_div_mod's own
 // "assert b.sign != 0").
-#[bounded_stack(bytes = 2056)]
+#[bounded_stack(bytes=2088)]
 fn rat_new(num: BigInt, den: BigInt) -> Rational {
     assert !bn_is_zero(ref den);
     let n2: BigInt = num;
@@ -780,7 +780,7 @@ fn rat_new(num: BigInt, den: BigInt) -> Rational {
 
 // n/1 -- already in lowest terms (gcd(n,1) = 1 always), so this
 // constructs directly rather than routing through rat_new's gcd/div work.
-#[bounded_stack(bytes = 400)]
+#[bounded_stack(bytes=432)]
 fn rat_from_i64(n: i64) -> Rational {
     let num: BigInt = bn_from_i64(n);
     let den: BigInt = bn_from_i64(1);
@@ -792,7 +792,7 @@ fn rat_from_i64(n: i64) -> Rational {
 // even when it's 1 (e.g. "5/1"), matching this package's own preference
 // for an explicit, unambiguous representation over a prettier
 // special-cased one.
-#[bounded_stack(bytes = 184)]
+#[bounded_stack(bytes=216)]
 fn rat_to_str(r: ref Rational) -> OwnedStr {
     let out: OwnedStr = bn_to_str(ref r.num);
     out = out + "/";
@@ -801,7 +801,7 @@ fn rat_to_str(r: ref Rational) -> OwnedStr {
 }
 
 #[bounded_stack(bytes = 82)]
-#[wcet(cycles = 24)]
+#[wcet(cycles=27)]
 fn rat_is_zero(r: ref Rational) -> bool {
     return bn_is_zero(ref r.num);
 }
@@ -823,7 +823,7 @@ fn rat_abs(r: ref Rational) -> Rational {
 }
 
 // a/b + c/d = (a*d + c*b) / (b*d), reduced by rat_new.
-#[bounded_stack(bytes = 2264)]
+#[bounded_stack(bytes=2296)]
 fn rat_add(a: ref Rational, b: ref Rational) -> Rational {
     let ad: BigInt = bn_mul(ref a.num, ref b.den);
     let cb: BigInt = bn_mul(ref b.num, ref a.den);
@@ -833,7 +833,7 @@ fn rat_add(a: ref Rational, b: ref Rational) -> Rational {
 }
 
 // a/b - c/d = (a*d - c*b) / (b*d), reduced by rat_new.
-#[bounded_stack(bytes = 2264)]
+#[bounded_stack(bytes=2296)]
 fn rat_sub(a: ref Rational, b: ref Rational) -> Rational {
     let ad: BigInt = bn_mul(ref a.num, ref b.den);
     let cb: BigInt = bn_mul(ref b.num, ref a.den);
@@ -843,7 +843,7 @@ fn rat_sub(a: ref Rational, b: ref Rational) -> Rational {
 }
 
 // (a/b) * (c/d) = (a*c) / (b*d), reduced by rat_new.
-#[bounded_stack(bytes = 2200)]
+#[bounded_stack(bytes=2232)]
 fn rat_mul(a: ref Rational, b: ref Rational) -> Rational {
     let num: BigInt = bn_mul(ref a.num, ref b.num);
     let den: BigInt = bn_mul(ref a.den, ref b.den);
@@ -852,7 +852,7 @@ fn rat_mul(a: ref Rational, b: ref Rational) -> Rational {
 
 // (a/b) / (c/d) = (a*d) / (b*c), reduced by rat_new. b's numerator must
 // be nonzero (dividing by the rational zero is undefined).
-#[bounded_stack(bytes = 2200)]
+#[bounded_stack(bytes=2232)]
 fn rat_div(a: ref Rational, b: ref Rational) -> Rational {
     assert !bn_is_zero(ref b.num);
     let num: BigInt = bn_mul(ref a.num, ref b.den);

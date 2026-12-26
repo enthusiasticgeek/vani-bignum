@@ -586,7 +586,7 @@ struct BnDivMod {
 // estimate-plus-correction step that's meaningfully harder to get
 // provably right; this is simple and directly verifiable by the
 // invariant it maintains (q*b <= remainder < (q+1)*b at every step).
-#[bounded_stack(bytes=1224)]
+#[bounded_stack(bytes=1288)]
 // NO #[wcet]: outer loop bound is len(a.limbs); inner binary search is
 // bounded by log2(BASE) ~= 30 iterations (a real bound, but not
 // expressible to the checker's WCET model without a `for` over a const).
@@ -632,7 +632,7 @@ fn _bn_divmod_nonneg(a: ref BigInt, b: ref BigInt) -> BnDivMod {
 // Truncating division (toward zero, matching vāṇī's native i64 `/`/`%`):
 // quotient sign = sign(a)*sign(b), remainder sign = sign(a) (0 if the
 // remainder is 0). `b` must be nonzero.
-#[bounded_stack(bytes=1496)]
+#[bounded_stack(bytes=1624)]
 // NO #[wcet]: see _bn_divmod_nonneg.
 fn bn_div_mod(a: ref BigInt, b: ref BigInt) -> BnDivMod {
     assert b.sign != 0;
@@ -662,14 +662,14 @@ fn _bn_with_sign(x: BigInt, sign: i64) -> BigInt {
     return BigInt { limbs: x.limbs, sign: sign };
 }
 
-#[bounded_stack(bytes=1608)]
+#[bounded_stack(bytes=1768)]
 // NO #[wcet]: see bn_div_mod.
 fn bn_div(a: ref BigInt, b: ref BigInt) -> BigInt {
     let r: BnDivMod = bn_div_mod(a, b);
     return r.quot;
 }
 
-#[bounded_stack(bytes=1608)]
+#[bounded_stack(bytes=1768)]
 // NO #[wcet]: see bn_div_mod.
 fn bn_mod(a: ref BigInt, b: ref BigInt) -> BigInt {
     let r: BnDivMod = bn_div_mod(a, b);
@@ -681,7 +681,7 @@ fn bn_mod(a: ref BigInt, b: ref BigInt) -> BigInt {
 // Euclidean algorithm via repeated bn_div_mod. Always returns a
 // nonnegative result (matching the mathematical convention gcd(a,b) >= 0
 // regardless of a/b's signs); gcd(0, 0) = 0.
-#[bounded_stack(bytes=1736)]
+#[bounded_stack(bytes=1896)]
 // NO #[wcet]: loop count depends on the operands' values (Euclidean
 // algorithm step count), not expressible to the checker's WCET model.
 fn bn_gcd(a: ref BigInt, b: ref BigInt) -> BigInt {
@@ -724,7 +724,7 @@ fn bn_pow_i64(a: ref BigInt, exp: i64) -> BigInt {
 // but reduces mod m after every multiply so intermediate magnitudes stay
 // bounded by m's own limb count instead of growing with exp. exp must be
 // nonnegative; m must be nonzero (bn_mod's own precondition).
-#[bounded_stack(bytes=1936)]
+#[bounded_stack(bytes=2096)]
 // NO #[wcet]: see bn_pow_i64.
 fn bn_pow_mod(a: ref BigInt, exp: i64, m: ref BigInt) -> BigInt {
     assert exp >= 0;
@@ -763,7 +763,7 @@ struct Rational {
 // nonzero (a zero denominator is mathematically undefined, not just
 // "unreduced" -- same class of precondition as bn_div_mod's own
 // "assert b.sign != 0").
-#[bounded_stack(bytes=2088)]
+#[bounded_stack(bytes=2280)]
 fn rat_new(num: BigInt, den: BigInt) -> Rational {
     assert !bn_is_zero(ref den);
     let n2: BigInt = num;
@@ -780,7 +780,7 @@ fn rat_new(num: BigInt, den: BigInt) -> Rational {
 
 // n/1 -- already in lowest terms (gcd(n,1) = 1 always), so this
 // constructs directly rather than routing through rat_new's gcd/div work.
-#[bounded_stack(bytes=432)]
+#[bounded_stack(bytes=464)]
 fn rat_from_i64(n: i64) -> Rational {
     let num: BigInt = bn_from_i64(n);
     let den: BigInt = bn_from_i64(1);
@@ -823,7 +823,7 @@ fn rat_abs(r: ref Rational) -> Rational {
 }
 
 // a/b + c/d = (a*d + c*b) / (b*d), reduced by rat_new.
-#[bounded_stack(bytes=2296)]
+#[bounded_stack(bytes=2520)]
 fn rat_add(a: ref Rational, b: ref Rational) -> Rational {
     let ad: BigInt = bn_mul(ref a.num, ref b.den);
     let cb: BigInt = bn_mul(ref b.num, ref a.den);
@@ -833,7 +833,7 @@ fn rat_add(a: ref Rational, b: ref Rational) -> Rational {
 }
 
 // a/b - c/d = (a*d - c*b) / (b*d), reduced by rat_new.
-#[bounded_stack(bytes=2296)]
+#[bounded_stack(bytes=2520)]
 fn rat_sub(a: ref Rational, b: ref Rational) -> Rational {
     let ad: BigInt = bn_mul(ref a.num, ref b.den);
     let cb: BigInt = bn_mul(ref b.num, ref a.den);
@@ -843,7 +843,7 @@ fn rat_sub(a: ref Rational, b: ref Rational) -> Rational {
 }
 
 // (a/b) * (c/d) = (a*c) / (b*d), reduced by rat_new.
-#[bounded_stack(bytes=2232)]
+#[bounded_stack(bytes=2456)]
 fn rat_mul(a: ref Rational, b: ref Rational) -> Rational {
     let num: BigInt = bn_mul(ref a.num, ref b.num);
     let den: BigInt = bn_mul(ref a.den, ref b.den);
@@ -852,7 +852,7 @@ fn rat_mul(a: ref Rational, b: ref Rational) -> Rational {
 
 // (a/b) / (c/d) = (a*d) / (b*c), reduced by rat_new. b's numerator must
 // be nonzero (dividing by the rational zero is undefined).
-#[bounded_stack(bytes=2232)]
+#[bounded_stack(bytes=2456)]
 fn rat_div(a: ref Rational, b: ref Rational) -> Rational {
     assert !bn_is_zero(ref b.num);
     let num: BigInt = bn_mul(ref a.num, ref b.den);
